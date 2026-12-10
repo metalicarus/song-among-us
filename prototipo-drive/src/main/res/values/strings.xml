@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Protótipo Drive</string>
+
+    <string name="titulo">Protótipo: acesso ao Drive</string>
+    <string name="subtitulo">Valida se, com a permissão drive.file, um integrante enxerga os áudios que os outros enviaram para a pasta da banda. Roteiro em docs/PROTOTIPO-DRIVE.md.</string>
+
+    <string name="secao_conta">Conta Google</string>
+    <string name="nao_conectado">Não conectado</string>
+    <string name="conectado_como">Conectado como %1$s</string>
+    <string name="conectar">Conectar conta Google</string>
+
+    <string name="secao_banda">1. Sou a banda</string>
+    <string name="explicacao_banda">Cria uma pasta de teste no seu Drive, com a subpasta ideias/, deixa editável para quem tem o link e envia um áudio de teste.</string>
+    <string name="criar_pasta">Criar pasta de teste</string>
+
+    <string name="secao_pasta">2. Pasta da banda</string>
+    <string name="explicacao_pasta">Quem criou a pasta manda o ID para o outro celular. Com a outra conta, cole o ID ou o link da pasta aqui.</string>
+    <string name="dica_pasta">ID ou link da pasta</string>
+    <string name="listar_baixar">Listar e baixar os arquivos</string>
+    <string name="enviar_audio">Enviar áudio de teste</string>
+    <string name="mandar_id">Mandar o ID da pasta</string>
+    <string name="mandar_id_titulo">Mandar o ID da pasta por</string>
+
+    <string name="secao_resultado">Resultado</string>
+    <string name="log_vazio">Os passos de cada teste aparecem aqui.</string>
+    <string name="copiar_resultado">Copiar resultado</string>
+    <string name="limpar">Limpar</string>
+    <string name="resultado_copiado">Resultado copiado</string>
+    <string name="informe_pasta">Cole o ID ou o link da pasta primeiro</string>
+</resources>

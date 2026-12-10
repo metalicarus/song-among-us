@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Paleta escura da especificação (docs/ESPECIFICACAO.md, seção Wireframes) -->
+<resources>
+    <color name="fundo">#121212</color>
+    <color name="superficie">#232321</color>
+    <color name="texto">#ECECEA</color>
+    <color name="texto_secundario">#A3A39D</color>
+    <color name="borda">#3A3A36</color>
+    <color name="botao_fundo">#ECECEA</color>
+    <color name="botao_texto">#121212</color>
+    <color name="destaque">#FB923C</color>
+</resources>

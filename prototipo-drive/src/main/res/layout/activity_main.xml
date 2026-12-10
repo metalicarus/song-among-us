@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/raiz"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/fundo"
+    android:orientation="vertical">
+
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+        android:id="@+id/progresso"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:indeterminate="true"
+        android:visibility="invisible"
+        app:indicatorColor="@color/destaque" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="32dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/titulo"
+                android:textColor="@color/texto"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+
+            <TextView
+                style="@style/Prototipo.Explicacao"
+                android:layout_marginTop="8dp"
+                android:text="@string/subtitulo" />
+
+            <!-- Conta Google -->
+            <TextView
+                style="@style/Prototipo.Secao"
+                android:text="@string/secao_conta" />
+
+            <TextView
+                android:id="@+id/txtConta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/fundo_cartao"
+                android:minHeight="52dp"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="16dp"
+                android:text="@string/nao_conectado"
+                android:textColor="@color/texto"
+                android:textSize="15sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnConectar"
+                style="@style/Prototipo.BotaoContorno"
+                android:text="@string/conectar" />
+
+            <!-- 1. Sou a banda -->
+            <TextView
+                style="@style/Prototipo.Secao"
+                android:text="@string/secao_banda" />
+
+            <TextView
+                style="@style/Prototipo.Explicacao"
+                android:text="@string/explicacao_banda" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCriarPasta"
+                style="@style/Prototipo.Botao"
+                android:text="@string/criar_pasta" />
+
+            <!-- 2. Pasta da banda -->
+            <TextView
+                style="@style/Prototipo.Secao"
+                android:text="@string/secao_pasta" />
+
+            <TextView
+                style="@style/Prototipo.Explicacao"
+                android:text="@string/explicacao_pasta" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:hint="@string/dica_pasta"
+                app:boxCornerRadiusBottomEnd="12dp"
+                app:boxCornerRadiusBottomStart="12dp"
+                app:boxCornerRadiusTopEnd="12dp"
+                app:boxCornerRadiusTopStart="12dp">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/edtPasta"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textUri|textNoSuggestions"
+                    android:maxLines="2" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnListar"
+                style="@style/Prototipo.Botao"
+                android:text="@string/listar_baixar" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnEnviar"
+                style="@style/Prototipo.BotaoContorno"
+                android:text="@string/enviar_audio" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnMandarId"
+                style="@style/Prototipo.BotaoContorno"
+                android:text="@string/mandar_id" />
+
+            <!-- Resultado -->
+            <TextView
+                style="@style/Prototipo.Secao"
+                android:text="@string/secao_resultado" />
+
+            <TextView
+                android:id="@+id/txtRegistro"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/fundo_cartao"
+                android:fontFamily="monospace"
+                android:padding="16dp"
+                android:text="@string/log_vazio"
+                android:textColor="@color/texto"
+                android:textIsSelectable="true"
+                android:textSize="12sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnCopiar"
+                    style="@style/Prototipo.BotaoContorno"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="8dp"
+                    android:text="@string/copiar_resultado" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnLimpar"
+                    style="@style/Prototipo.BotaoContorno"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="@string/limpar" />
+            </LinearLayout>
+
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>
