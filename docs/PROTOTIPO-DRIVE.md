@@ -9,7 +9,9 @@ O módulo `prototipo-drive/` responde à pergunta de maior risco técnico da [es
 | Botão | O que acontece no Drive |
 | --- | --- |
 | Conectar conta Google | Pede a permissão `drive.file` e mostra o e-mail da conta. |
+| Trocar conta | Abre o seletor de contas Google do Android. A conta escolhida passa a ser usada em todos os botões (e fica salva), o que permite fazer o teste com as duas contas no mesmo celular. |
 | Criar pasta de teste | Cria `Song Among Us - teste <data>/` com a subpasta `ideias/`, compartilha a pasta como "qualquer pessoa com o link pode editar" e envia uma ideia (um `.wav` de 2 s e um `.json` com os dados). Preenche o ID da pasta. |
+| Confirmar a pasta no seletor do Google | Abre a página [`docs/seletor/`](seletor/index.html) numa aba do Chrome por cima do app. A página mostra o Google Picker com a pasta do convite; ao selecionar, o Google dá ao app acesso `drive.file` àquela pasta e a página volta para o app com o ID. |
 | Listar e baixar os arquivos | Lê os dados da pasta, lista o conteúdo, lista `ideias/` e tenta baixar cada arquivo. O resumo separa o que é de outras contas. |
 | Enviar áudio de teste | Envia uma nova ideia para `ideias/`. Se não achar a subpasta, tenta enviar direto na pasta da banda. |
 | Mandar o ID da pasta | Abre o menu Compartilhar do Android com o ID, como o convite faria. |
@@ -40,13 +42,13 @@ Não há arquivo de configuração para baixar: no Android, o Google reconhece o
 
 ## Roteiro do teste
 
-São duas contas Google: **A** (cria a banda) e **B** (integrante). O ideal é usar dois celulares ou dois emuladores, um com cada conta. Com um aparelho só, dá para cadastrar as duas contas nele e escolher a conta na tela do Google; para trocar depois, remova o acesso do app em https://myaccount.google.com/connections.
+São duas contas Google: **A** (cria a banda) e **B** (integrante). As duas precisam estar cadastradas como usuários de teste. Pode ser em dois celulares, um com cada conta, ou num celular só com as duas contas adicionadas em Configurações → Contas, alternando pelo botão **Trocar conta**.
 
-1. **A** toca em **Criar pasta de teste**. Todos os passos devem sair com ✔.
-2. **A** toca em **Mandar o ID da pasta** e envia para **B**.
-3. **B** cola o ID e toca em **Listar e baixar os arquivos**. *(teste principal)*
-4. **B** toca em **Enviar áudio de teste**.
-5. **A** toca em **Listar e baixar os arquivos**. *(o caminho contrário)*
+1. Com a conta **A**, toque em **Criar pasta de teste**. Todos os passos devem sair com ✔.
+2. Leve o ID da pasta para a conta **B**: em outro celular, por **Mandar o ID da pasta**; no mesmo celular, o ID já fica no campo.
+3. Com a conta **B** (no mesmo celular, toque em **Trocar conta** e escolha B), toque em **Listar e baixar os arquivos**. *(teste principal)*
+4. Ainda com **B**, toque em **Enviar áudio de teste**.
+5. Volte para a conta **A** e toque em **Listar e baixar os arquivos**. *(o caminho contrário)*
 
 Guarde o resultado copiado dos passos 3, 4 e 5.
 
@@ -60,13 +62,54 @@ Guarde o resultado copiado dos passos 3, 4 e 5.
 | No passo 4, B não consegue enviar | B não tem acesso de escrita à pasta pelo app, mesmo com o compartilhamento. |
 | No passo 5, A não vê o que B enviou | O mesmo limite vale para quem criou a banda. A sincronização não funcionaria nos dois sentidos. |
 
-## Limite conhecido: o seletor do Google
+## O seletor do Google
 
-O protótipo **ainda não tem** o passo "confirmar a pasta no seletor do Google". Até onde se sabe, o Google Picker, que é o seletor que concede `drive.file` a uma pasta escolhida, só existe como biblioteca JavaScript para a web, e não há versão nativa para Android. O seletor de arquivos do próprio Android não dá ao app acesso pela API do Drive.
+O Google Picker, que é o seletor que concede `drive.file` a uma pasta escolhida, só existe como biblioteca JavaScript para a web, sem versão nativa para Android. Por isso ele fica numa página web, [`docs/seletor/index.html`](seletor/index.html), publicada pelo GitHub Pages em `https://metalicarus.github.io/song-among-us/seletor/`. O app continua em Java; a regra do projeto é não usar Kotlin, e JavaScript em páginas web é permitido.
 
-Por isso o protótipo testa primeiro o caminho sem seletor. O projeto é só Java, sem Kotlin e sem outras linguagens, então abrir o Google Picker numa página em JavaScript está descartado. Se o passo 3 falhar, as saídas são:
+Como funciona:
 
-- pedir uma permissão mais ampla (`drive.readonly` ou `drive`). O Google trata essas permissões como restritas e exige uma verificação do app antes da publicação;
-- mudar o desenho do armazenamento.
+1. O app abre a página numa **aba do Chrome por cima do app** (Custom Tabs), com o ID da pasta e a conta depois do `#`, que o navegador não envia ao servidor.
+2. A página pede o login pelo Google Identity Services, com a permissão `drive.file`, e abre o Picker mostrando só a pasta do convite.
+3. Ao tocar em **Selecionar**, o Google registra que o app pode acessar aquela pasta. O acesso vale para o projeto do Google Cloud inteiro (`setAppId` com o número do projeto), então o cliente Android também ganha o acesso.
+4. A página volta para o app com `songamongus-prototipo://pasta-escolhida?id=<ID>`, e o app preenche o campo da pasta.
 
-A escolha entre elas é uma decisão do projeto, que depende do resultado deste teste.
+Não foi usada uma WebView (o navegador embutido que apps como o Instagram usam), porque o Google bloqueia o login em WebViews. A aba do Chrome tem a mesma aparência de "navegador dentro do app" e é o caminho que o Google recomenda.
+
+### Configuração do seletor
+
+Feita uma vez, no mesmo projeto do Google Cloud:
+
+1. Ativar a **Google Picker API** em APIs e serviços → Biblioteca.
+2. Criar uma **chave de API** em APIs e serviços → Credenciais, com duas restrições:
+   - restrição de aplicativo: **referenciadores HTTP**, com `https://metalicarus.github.io/*`;
+   - restrição de API: só a **Google Picker API**.
+3. Criar um **ID do cliente OAuth** do tipo **Aplicativo da Web**, com a origem JavaScript autorizada `https://metalicarus.github.io`.
+4. Anotar o **número do projeto**, que aparece no painel do projeto (não é o ID do projeto).
+5. Preencher o `CONFIG` no topo do script de `docs/seletor/index.html` com o ID do cliente Web, a chave de API e o número do projeto. Esses três valores são públicos por natureza; a proteção está nas restrições dos passos 2 e 3.
+6. No GitHub, em **Settings → Pages**, publicar a branch `main` com a pasta `/docs`. A página fica em `https://metalicarus.github.io/song-among-us/seletor/`.
+
+### Teste com o seletor
+
+1. Com a conta **B**, toque em **Confirmar a pasta no seletor do Google**, entre com a conta B se o Google pedir e selecione a pasta.
+2. De volta ao app, ainda com **B**, toque em **Listar e baixar os arquivos**. A pergunta principal: B passa a ver a pasta e os arquivos que A enviou?
+3. Com **B**, toque em **Enviar áudio de teste**.
+4. Com a conta **A**, toque em **Confirmar a pasta no seletor do Google** também e depois em **Listar e baixar os arquivos**. A vê o que B enviou?
+
+Se B passar a ver a pasta, mas não os arquivos de dentro dela, a seleção da pasta não se estende ao conteúdo. Nesse caso, o caminho que sobra é a permissão restrita (`drive.readonly` ou `drive`), que exige verificação do app pelo Google para publicar.
+
+## Resultado do teste (10 de dezembro de 2026)
+
+Feito num Galaxy S22 Ultra (Android 16), com duas contas Google no mesmo aparelho, alternando pelo botão **Trocar conta**. A conta A criou a pasta; a conta B recebeu só o ID.
+
+| Passo | Resultado |
+| --- | --- |
+| 1. A cria a pasta, a subpasta `ideias/`, o compartilhamento por link e uma ideia | ✔ Tudo funcionou. |
+| 3. B lê e lista a pasta pelo ID | ✘ Ler a pasta: **HTTP 404**, "File not found". Listar: **0 itens**. |
+| 4. B envia um áudio para a pasta | ✔ O envio foi aceito. Como B não enxerga `ideias/`, o arquivo foi para a raiz da pasta. |
+| 5. A lista a pasta de novo | A vê só os próprios arquivos. **Os arquivos enviados por B não aparecem.** |
+
+**Conclusão: com `drive.file`, cada conta enxerga só os arquivos que o app criou com ela mesma.** O compartilhamento "qualquer pessoa com o link pode editar" não muda isso: ele dá acesso à pessoa, não ao app. Nem o integrante vê o que a banda enviou, nem quem criou a banda vê o que o integrante enviou. O desenho da especificação, sem o seletor do Google, não funciona em nenhum dos dois sentidos.
+
+Uma assimetria curiosa: B conseguiu **gravar** na pasta sem conseguir **ler** nada dela. Isso não resolve o problema, porque ninguém mais enxergaria o que B gravou pelo app.
+
+Decisão seguinte: manter o Drive (o armazenamento fica na cota de cada usuário) e testar o Google Picker numa página web, descrito em "O seletor do Google", acima.

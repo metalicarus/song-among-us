@@ -9,6 +9,8 @@
     <string name="nao_conectado">Não conectado</string>
     <string name="conectado_como">Conectado como %1$s</string>
     <string name="conectar">Conectar conta Google</string>
+    <string name="trocar_conta">Trocar conta</string>
+    <string name="conta_escolhida">Conta escolhida: %1$s</string>
 
     <string name="secao_banda">1. Sou a banda</string>
     <string name="explicacao_banda">Cria uma pasta de teste no seu Drive, com a subpasta ideias/, deixa editável para quem tem o link e envia um áudio de teste.</string>
@@ -17,6 +19,8 @@
     <string name="secao_pasta">2. Pasta da banda</string>
     <string name="explicacao_pasta">Quem criou a pasta manda o ID para o outro celular. Com a outra conta, cole o ID ou o link da pasta aqui.</string>
     <string name="dica_pasta">ID ou link da pasta</string>
+    <string name="confirmar_no_seletor">Confirmar a pasta no seletor do Google</string>
+    <string name="explicacao_seletor">Abre o seletor do Google numa aba dentro do app. Escolher a pasta lá é o que dá ao app acesso a ela com drive.file.</string>
     <string name="listar_baixar">Listar e baixar os arquivos</string>
     <string name="enviar_audio">Enviar áudio de teste</string>
     <string name="mandar_id">Mandar o ID da pasta</string>

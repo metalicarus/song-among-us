@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Confirmar a pasta da banda</title>
+<style>
+  :root {
+    --fundo: #ffffff; --superficie: #f4f4f2; --texto: #1c1c1a; --texto2: #5f5f5a;
+    --borda: #d6d6d2; --botao: #1c1c1a; --botao-texto: #ffffff; --destaque: #c2410c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fundo: #121212; --superficie: #232321; --texto: #ececea; --texto2: #a3a39d;
+      --borda: #3a3a36; --botao: #ececea; --botao-texto: #121212; --destaque: #fb923c;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 20px; min-height: 100vh;
+    font-family: Inter, system-ui, sans-serif; background: var(--fundo); color: var(--texto);
+  }
+  h1 { font-size: 24px; margin: 0 0 8px; }
+  p { color: var(--texto2); font-size: 15px; line-height: 1.5; margin: 0 0 16px; }
+  .cartao { background: var(--superficie); border-radius: 16px; padding: 16px; margin: 20px 0; font-size: 14px; }
+  .cartao code { word-break: break-all; }
+  button, a.botao {
+    display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px;
+    margin-top: 12px; border: 0; border-radius: 12px; font: inherit; font-size: 16px; font-weight: 600;
+    background: var(--botao); color: var(--botao-texto); text-decoration: none; cursor: pointer;
+  }
+  button:disabled { opacity: 0.4; }
+  #estado { min-height: 24px; font-size: 14px; margin-top: 16px; }
+  #estado.erro { color: var(--destaque); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+  <h1>Confirmar a pasta da banda</h1>
+  <p>O Google vai mostrar a pasta da banda. Toque nela e em <strong>Selecionar</strong>: é isso que dá ao app acesso a essa pasta, e a nada mais do seu Drive.</p>
+
+  <div class="cartao">
+    Pasta: <code id="pasta">—</code><br>
+    Conta: <span id="conta">—</span>
+  </div>
+
+  <button id="escolher" type="button" disabled>Abrir o seletor do Google</button>
+  <a id="voltar" class="botao" hidden>Voltar para o app</a>
+  <div id="estado" role="status"></div>
+
+<script>
+  // Valores do projeto no Google Cloud (veja docs/PROTOTIPO-DRIVE.md).
+  // São públicos por natureza: a chave de API fica restrita a este site
+  // e à Google Picker API, e o ID do cliente só aceita esta origem.
+  const CONFIG = {
+    idDoClienteWeb: '335281034828-4q3vf13cqocfjmblvr0l1g5h79b5ekvj.apps.googleusercontent.com',
+    chaveDeApi: 'AIzaSyCH3kjAgsPBIBBBfQLnbJp0wKJKBLJxsRg',
+    numeroDoProjeto: '335281034828'
+  };
+
+  const ESCOPO = 'https://www.googleapis.com/auth/drive.file';
+  const ESQUEMA_DO_APP = 'songamongus-prototipo';
+  const PACOTE_DO_APP = 'com.songamongus.prototipo';
+  const ID_VALIDO = /^[A-Za-z0-9_-]+$/;
+
+  // O app manda os dados depois do "#", que o navegador nunca envia ao servidor.
+  const parametros = new URLSearchParams(location.hash.slice(1));
+  const idDaPasta = ID_VALIDO.test(parametros.get('pasta') || '') ? parametros.get('pasta') : null;
+  const conta = parametros.get('conta') || '';
+
+  const elEstado = document.getElementById('estado');
+  const elEscolher = document.getElementById('escolher');
+  const elVoltar = document.getElementById('voltar');
+  document.getElementById('pasta').textContent = idDaPasta || 'não informada (o seletor mostra todas as pastas)';
+  document.getElementById('conta').textContent = conta || 'a escolher';
+
+  let clienteDeToken = null;
+  let pickerCarregado = false;
+  let identidadeCarregada = false;
+
+  function estado(texto, erro) {
+    elEstado.textContent = texto;
+    elEstado.className = erro ? 'erro' : '';
+  }
+
+  function configurado() {
+    return Object.values(CONFIG).every(v => v && !v.includes('COLE_AQUI'));
+  }
+
+  function talvezLiberarBotao() {
+    if (!configurado()) {
+      estado('Página sem configuração: preencha CONFIG com os valores do Google Cloud.', true);
+      return;
+    }
+    if (pickerCarregado && identidadeCarregada) {
+      elEscolher.disabled = false;
+      estado('');
+    }
+  }
+
+  // Chamadas pelos scripts do Google ao terminar de carregar.
+  window.aoCarregarGapi = () => gapi.load('picker', () => { pickerCarregado = true; talvezLiberarBotao(); });
+  window.aoCarregarIdentidade = () => {
+    clienteDeToken = google.accounts.oauth2.initTokenClient({
+      client_id: CONFIG.idDoClienteWeb,
+      scope: ESCOPO,
+      login_hint: conta || undefined,
+      callback: resposta => {
+        if (resposta.error) {
+          estado('O Google recusou o acesso: ' + resposta.error, true);
+          return;
+        }
+        abrirSeletor(resposta.access_token);
+      },
+      error_callback: erro => estado('Login não concluído: ' + (erro.type || erro.message || erro), true)
+    });
+    identidadeCarregada = true;
+    talvezLiberarBotao();
+  };
+
+  elEscolher.addEventListener('click', () => {
+    estado('Abrindo o Google…');
+    clienteDeToken.requestAccessToken({ prompt: '' });
+  });
+
+  function abrirSeletor(token) {
+    const visao = new google.picker.DocsView(google.picker.ViewId.FOLDERS)
+      .setIncludeFolders(true)
+      .setSelectFolderEnabled(true)
+      .setMimeTypes('application/vnd.google-apps.folder');
+    if (idDaPasta) {
+      visao.setFileIds(idDaPasta);
+    }
+    new google.picker.PickerBuilder()
+      .addView(visao)
+      .setOAuthToken(token)
+      .setDeveloperKey(CONFIG.chaveDeApi)
+      .setAppId(CONFIG.numeroDoProjeto)
+      .setLocale('pt-BR')
+      .setTitle('Selecione a pasta da banda')
+      .setCallback(aoEscolher)
+      .build()
+      .setVisible(true);
+  }
+
+  function aoEscolher(dados) {
+    const acao = dados[google.picker.Response.ACTION];
+    if (acao === google.picker.Action.CANCEL) {
+      estado('Seleção cancelada. Toque no botão para tentar de novo.', true);
+      return;
+    }
+    if (acao !== google.picker.Action.PICKED) {
+      return;
+    }
+    const escolhida = dados[google.picker.Response.DOCUMENTS][0];
+    const id = escolhida[google.picker.Document.ID];
+    if (!ID_VALIDO.test(id)) {
+      estado('O Google devolveu um identificador inesperado.', true);
+      return;
+    }
+    if (idDaPasta && id !== idDaPasta) {
+      estado('Atenção: a pasta escolhida não é a do convite. Voltando com a escolhida.', true);
+    } else {
+      estado('Pasta confirmada. Voltando para o app…');
+    }
+    const destino = 'intent://pasta-escolhida?id=' + encodeURIComponent(id)
+      + '#Intent;scheme=' + ESQUEMA_DO_APP + ';package=' + PACOTE_DO_APP + ';end';
+    elVoltar.href = destino;
+    elVoltar.hidden = false;
+    elEscolher.hidden = true;
+    location.href = destino;
+  }
+
+  talvezLiberarBotao();
+</script>
+<script async defer src="https://apis.google.com/js/api.js" onload="aoCarregarGapi()"></script>
+<script async defer src="https://accounts.google.com/gsi/client" onload="aoCarregarIdentidade()"></script>
+</body>
+</html>

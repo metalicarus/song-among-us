@@ -132,7 +132,8 @@ O convite precisa de um link que o Android abra no app. Um link da pasta do Driv
 
 ## Perguntas em aberto
 
-- [ ] **Validar o acesso restrito com uma pasta compartilhada.** O ponto de maior risco técnico: confirmar num protótipo que, com `drive.file`, o app de um integrante enxerga os áudios que os outros enviaram para a pasta depois de confirmá-la no seletor. Se não enxergar, a alternativa é pedir acesso de leitura mais amplo, que o Google trata como permissão sensível e exige uma verificação do app.
+- [x] **Validar o acesso restrito com uma pasta compartilhada.** Testado em 10/12/2026 com o protótipo (`prototipo-drive/`): com `drive.file` e sem o seletor do Google, cada conta enxerga só os arquivos que o app criou com ela mesma, nos dois sentidos. O seletor do Google só existe em JavaScript, o que o projeto não usa. Detalhes em [PROTOTIPO-DRIVE.md](PROTOTIPO-DRIVE.md#resultado-do-teste-10-de-dezembro-de-2026).
+- [ ] **Escolher o acesso ao Drive.** Consequência do teste acima. O armazenamento continua no Drive, na cota de cada usuário: servidor ou banco próprio estão descartados. Em teste: o seletor do Google (Google Picker) numa página web aberta dentro do app, que mantém o `drive.file` (ver [PROTOTIPO-DRIVE.md](PROTOTIPO-DRIVE.md#o-seletor-do-google)). Se ele não der acesso ao conteúdo da pasta, sobra a permissão restrita (`drive.readonly` ou `drive`), que exige verificação do app pelo Google para publicar.
 - [ ] **Nome do app.** Candidato atual: "Song Among Us". Verificar marcas parecidas na Play Store, no INPI e na base de marcas da OMPI.
 - [ ] **Uma pessoa em várias bandas.** Muitos músicos tocam em mais de uma banda. Decidir se a v1 já permite trocar de banda dentro do app.
 - [ ] **Quem pode apagar.** Todos editam a pasta, então todos podem apagar qualquer ideia. Decidir se o app limita apagar ao autor da ideia.

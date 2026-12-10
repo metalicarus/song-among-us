@@ -1,9 +1,13 @@
 package com.songamongus.prototipo;
 
+import android.accounts.Account;
+import android.accounts.AccountManager;
 import android.app.PendingIntent;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.view.View;
@@ -17,6 +21,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.IntentSenderRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.browser.customtabs.CustomTabsIntent;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -46,6 +51,16 @@ public class MainActivity extends AppCompatActivity {
     private static final Scope ESCOPO_DRIVE_FILE =
             new Scope("https://www.googleapis.com/auth/drive.file");
 
+    private static final String TIPO_CONTA_GOOGLE = "com.google";
+    private static final String PREFERENCIAS = "prototipo";
+    private static final String CHAVE_CONTA = "conta";
+
+    /** Página do Google Picker, publicada pelo GitHub Pages a partir de docs/seletor/. */
+    private static final String URL_DO_SELETOR = "https://metalicarus.github.io/song-among-us/seletor/";
+    private static final String ESQUEMA_DE_RETORNO = "songamongus-prototipo";
+    private static final String HOST_DE_RETORNO = "pasta-escolhida";
+    private static final Pattern ID_DO_DRIVE = Pattern.compile("[A-Za-z0-9_-]+");
+
     private static final Pattern ID_EM_LINK_DE_PASTA = Pattern.compile("folders/([A-Za-z0-9_-]+)");
     private static final Pattern ID_EM_PARAMETRO = Pattern.compile("[?&]id=([A-Za-z0-9_-]+)");
     private static final Pattern ID_SOLTO = Pattern.compile("[A-Za-z0-9_-]{10,}");
@@ -59,7 +74,14 @@ public class MainActivity extends AppCompatActivity {
     private final StringBuilder registro = new StringBuilder();
 
     private ActivityResultLauncher<IntentSenderRequest> autorizacaoLauncher;
+    private ActivityResultLauncher<Intent> escolhaDeContaLauncher;
     private TarefaDoDrive tarefaAguardandoAutorizacao;
+
+    /** Conta escolhida em "Trocar conta". Nula: o Google usa a última autorizada. */
+    private Account contaEscolhida;
+
+    /** E-mail da última conta que respondeu ao Drive, para sugerir no seletor. */
+    private volatile String contaConectada;
 
     private LinearProgressIndicator progresso;
     private TextView txtConta;
@@ -89,14 +111,25 @@ public class MainActivity extends AppCompatActivity {
         autorizacaoLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartIntentSenderForResult(),
                 this::aoVoltarDaAutorizacao);
+        escolhaDeContaLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(),
+                this::aoVoltarDaEscolhaDeConta);
+
+        String contaSalva = getSharedPreferences(PREFERENCIAS, MODE_PRIVATE).getString(CHAVE_CONTA, null);
+        if (contaSalva != null) {
+            contaEscolhida = new Account(contaSalva, TIPO_CONTA_GOOGLE);
+            txtConta.setText(getString(R.string.conta_escolhida, contaSalva));
+        }
 
         Button btnConectar = findViewById(R.id.btnConectar);
+        Button btnTrocarConta = findViewById(R.id.btnTrocarConta);
         Button btnCriarPasta = findViewById(R.id.btnCriarPasta);
         Button btnListar = findViewById(R.id.btnListar);
         Button btnEnviar = findViewById(R.id.btnEnviar);
-        botoesDoDrive = new Button[]{btnConectar, btnCriarPasta, btnListar, btnEnviar};
+        botoesDoDrive = new Button[]{btnConectar, btnTrocarConta, btnCriarPasta, btnListar, btnEnviar};
 
         btnConectar.setOnClickListener(v -> executarNoDrive(testes -> { }));
+        btnTrocarConta.setOnClickListener(v -> escolherConta());
 
         btnCriarPasta.setOnClickListener(v -> executarNoDrive(testes -> {
             String idPasta = testes.criarBanda();
@@ -119,12 +152,63 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
+        findViewById(R.id.btnSeletor).setOnClickListener(v -> abrirSeletor());
         findViewById(R.id.btnMandarId).setOnClickListener(v -> mandarIdDaPasta());
         findViewById(R.id.btnCopiar).setOnClickListener(v -> copiarRegistro());
         findViewById(R.id.btnLimpar).setOnClickListener(v -> {
             registro.setLength(0);
             txtRegistro.setText(R.string.log_vazio);
         });
+
+        tratarRetornoDoSeletor(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        tratarRetornoDoSeletor(intent);
+    }
+
+    /**
+     * Abre a página do seletor do Google numa aba do Chrome por cima do app.
+     * O ID da pasta e a conta vão depois do "#", que não é enviado ao servidor.
+     */
+    private void abrirSeletor() {
+        String idPasta = lerIdDaPasta();
+        if (idPasta == null) {
+            return;
+        }
+        String fragmento = "pasta=" + Uri.encode(idPasta);
+        String conta = contaConectada != null ? contaConectada
+                : contaEscolhida != null ? contaEscolhida.name : null;
+        if (conta != null) {
+            fragmento += "&conta=" + Uri.encode(conta);
+        }
+        Uri endereco = Uri.parse(URL_DO_SELETOR).buildUpon().encodedFragment(fragmento).build();
+        registrar("\n• Abrindo o seletor do Google para a pasta " + idPasta);
+        new CustomTabsIntent.Builder()
+                .setShowTitle(true)
+                .build()
+                .launchUrl(this, endereco);
+    }
+
+    /** A página do seletor volta para o app com songamongus-prototipo://pasta-escolhida?id=... */
+    private void tratarRetornoDoSeletor(Intent intent) {
+        Uri dados = intent == null ? null : intent.getData();
+        if (dados == null
+                || !ESQUEMA_DE_RETORNO.equals(dados.getScheme())
+                || !HOST_DE_RETORNO.equals(dados.getHost())) {
+            return;
+        }
+        setIntent(new Intent(this, MainActivity.class));
+        String id = dados.getQueryParameter("id");
+        if (id == null || !ID_DO_DRIVE.matcher(id).matches()) {
+            registrar("✘ O seletor voltou sem um ID de pasta válido");
+            return;
+        }
+        edtPasta.setText(id);
+        registrar("✔ Pasta confirmada no seletor do Google: " + id);
+        registrar("• Agora toque em \"Listar e baixar os arquivos\"");
     }
 
     @Override
@@ -140,11 +224,13 @@ public class MainActivity extends AppCompatActivity {
      */
     private void executarNoDrive(TarefaDoDrive tarefa) {
         ocupado(true);
-        AuthorizationRequest pedido = AuthorizationRequest.builder()
-                .setRequestedScopes(Collections.singletonList(ESCOPO_DRIVE_FILE))
-                .build();
+        AuthorizationRequest.Builder pedido = AuthorizationRequest.builder()
+                .setRequestedScopes(Collections.singletonList(ESCOPO_DRIVE_FILE));
+        if (contaEscolhida != null) {
+            pedido.setAccount(contaEscolhida);
+        }
         Identity.getAuthorizationClient(this)
-                .authorize(pedido)
+                .authorize(pedido.build())
                 .addOnSuccessListener(resultado -> {
                     if (resultado.hasResolution()) {
                         PendingIntent telaDoGoogle = resultado.getPendingIntent();
@@ -184,6 +270,28 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    /** Abre o seletor de contas Google do Android, que não exige permissão extra. */
+    private void escolherConta() {
+        Intent seletor = AccountManager.newChooseAccountIntent(contaEscolhida, null,
+                new String[]{TIPO_CONTA_GOOGLE}, null, null, null, null);
+        escolhaDeContaLauncher.launch(seletor);
+    }
+
+    private void aoVoltarDaEscolhaDeConta(ActivityResult resultado) {
+        Intent dados = resultado.getData();
+        String nome = dados == null ? null : dados.getStringExtra(AccountManager.KEY_ACCOUNT_NAME);
+        if (resultado.getResultCode() != RESULT_OK || nome == null) {
+            return;
+        }
+        contaEscolhida = new Account(nome, TIPO_CONTA_GOOGLE);
+        contaConectada = nome;
+        SharedPreferences.Editor editor = getSharedPreferences(PREFERENCIAS, MODE_PRIVATE).edit();
+        editor.putString(CHAVE_CONTA, nome).apply();
+        txtConta.setText(getString(R.string.conta_escolhida, nome));
+        registrar("\n• Trocou para a conta " + nome);
+        executarNoDrive(testes -> { });
+    }
+
     private void rodar(TarefaDoDrive tarefa, String tokenDeAcesso) {
         if (tokenDeAcesso == null) {
             registrar("✘ Autorização: o Google não devolveu o token de acesso");
@@ -194,6 +302,9 @@ public class MainActivity extends AppCompatActivity {
             try {
                 TestesDoDrive testes = new TestesDoDrive(new DriveRest(tokenDeAcesso), this::registrar);
                 String email = testes.conta();
+                if (email != null) {
+                    contaConectada = email;
+                }
                 runOnUiThread(() -> txtConta.setText(email != null
                         ? getString(R.string.conectado_como, email)
                         : getString(R.string.nao_conectado)));

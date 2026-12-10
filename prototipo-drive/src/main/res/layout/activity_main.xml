@@ -63,6 +63,11 @@
                 style="@style/Prototipo.BotaoContorno"
                 android:text="@string/conectar" />
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnTrocarConta"
+                style="@style/Prototipo.BotaoContorno"
+                android:text="@string/trocar_conta" />
+
             <!-- 1. Sou a banda -->
             <TextView
                 style="@style/Prototipo.Secao"
@@ -104,6 +109,15 @@
                     android:inputType="textUri|textNoSuggestions"
                     android:maxLines="2" />
             </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSeletor"
+                style="@style/Prototipo.BotaoContorno"
+                android:text="@string/confirmar_no_seletor" />
+
+            <TextView
+                style="@style/Prototipo.Explicacao"
+                android:text="@string/explicacao_seletor" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnListar"
