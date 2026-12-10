@@ -1,0 +1,33 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+.navigation/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Configuração local (caminho do SDK, chaves)
+local.properties
+*.jks
+*.keystore
+google-services.json
+
+# Saídas de build
+*.apk
+*.aab
+*.ap_
+*.dex
+output-metadata.json
+
+# Logs e sistema
+*.log
+.DS_Store
+Thumbs.db
+
+# Pacotes recebidos (o conteúdo fica descompactado em docs/)
+*.zip
